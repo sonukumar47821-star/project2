@@ -1,0 +1,468 @@
+<!DOCTYPE html>
+<html>
+<head>
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Study Tracker v29</title>
+<link rel="manifest" href="manifest.json">
+<meta name="theme-color" content="#0f172a">
+<style>
+*{box-sizing:border-box;}
+body{
+margin:0;
+font-family:'Segoe UI',sans-serif;
+background:#0f172a;
+overflow:hidden;
+color:white;
+}
+
+/* Date */
+.date-box{
+position:fixed;
+top:20px;
+right:30px;
+background:rgba(255,255,255,0.08);
+padding:12px 20px;
+border-radius:15px;
+backdrop-filter:blur(15px);
+}
+.date-text{
+font-weight:bold;
+background:linear-gradient(90deg,#22c55e,#3b82f6,#ec4899);
+-webkit-background-clip:text;
+color:transparent;
+}
+
+/* Overlay */
+.achievement-overlay{
+position:fixed;
+top:0;left:0;
+width:100%;height:100%;
+display:flex;
+justify-content:center;
+align-items:center;
+pointer-events:none;
+z-index:200;
+}
+
+.achievement-badge{
+background:linear-gradient(135deg,#facc15,#f59e0b);
+color:#111;
+padding:40px 60px;
+border-radius:25px;
+font-size:28px;
+font-weight:bold;
+box-shadow:0 0 60px rgba(250,204,21,0.8);
+animation:badgePop 0.8s ease, glowPulse 2s infinite;
+text-align:center;
+}
+
+/* Break Hero */
+.break-hero-frame{
+position:fixed;
+top:50%;
+left:50%;
+transform:translate(-50%,-50%);
+background:linear-gradient(135deg,#dc2626,#7f1d1d);
+padding:40px 70px;
+border-radius:25px;
+color:white;
+font-size:26px;
+font-weight:bold;
+text-align:center;
+box-shadow:0 0 60px rgba(255,0,0,0.8);
+animation:heroPop 0.7s ease, heroGlow 2s infinite;
+z-index:300;
+}
+.break-hero-frame span{
+font-size:18px;
+display:block;
+margin-top:8px;
+opacity:0.9;
+}
+
+@keyframes badgePop{
+0%{transform:scale(0.6);opacity:0;}
+100%{transform:scale(1);opacity:1;}
+}
+@keyframes glowPulse{
+0%{box-shadow:0 0 40px rgba(255,255,255,0.6);}
+50%{box-shadow:0 0 80px rgba(255,255,255,1);}
+100%{box-shadow:0 0 40px rgba(255,255,255,0.6);}
+}
+@keyframes heroPop{
+0%{transform:translate(-50%,-50%) scale(0.6);opacity:0;}
+100%{transform:translate(-50%,-50%) scale(1);opacity:1;}
+}
+@keyframes heroGlow{
+0%{box-shadow:0 0 40px rgba(255,0,0,0.6);}
+50%{box-shadow:0 0 90px rgba(255,0,0,1);}
+100%{box-shadow:0 0 40px rgba(255,0,0,0.6);}
+}
+
+/* Layout */
+.fullscreen{
+height:100vh;
+display:flex;
+flex-direction:column;
+justify-content:center;
+align-items:center;
+padding:40px;
+}
+.clock-row{
+display:flex;
+align-items:center;
+gap:60px;
+}
+canvas{
+background:#111827;
+border-radius:50%;
+box-shadow:0 0 50px rgba(59,130,246,0.6);
+}
+.digital-clock{
+font-size:40px;
+font-weight:bold;
+background:linear-gradient(90deg,#22c55e,#3b82f6,#ec4899);
+-webkit-background-clip:text;
+color:transparent;
+}
+.timer{
+font-size:52px;
+margin:30px 0;
+}
+.controls{
+display:flex;
+flex-wrap:wrap;
+gap:15px;
+justify-content:center;
+}
+button,select,input{
+padding:10px 15px;
+border-radius:12px;
+border:none;
+font-weight:bold;
+}
+button{
+background:#334155;
+color:white;
+cursor:pointer;
+}
+button:hover{background:#3b82f6;}
+.stats{
+margin-top:30px;
+width:100%;
+display:grid;
+grid-template-columns:repeat(auto-fit,minmax(200px,1fr));
+gap:20px;
+}
+.flash-card{
+background:rgba(255,255,255,0.07);
+padding:20px;
+border-radius:15px;
+text-align:center;
+}
+.flash-time{color:#22c55e;margin-top:8px;}
+
+.modal{
+position:fixed;
+top:0;left:0;
+width:100%;height:100%;
+background:rgba(0,0,0,0.6);
+display:none;
+justify-content:center;
+align-items:center;
+z-index:100;
+}
+.modal-content{
+background:#1e293b;
+padding:30px;
+border-radius:20px;
+width:340px;
+text-align:center;
+}
+.time-row{
+display:flex;
+gap:10px;
+justify-content:center;
+}
+.time-row input{
+width:70px;
+text-align:center;
+}
+</style>
+</head>
+
+<body>
+
+<div class="date-box">
+<div class="date-text" id="dateDisplay"></div>
+</div>
+
+<div class="modal" id="timeModal">
+<div class="modal-content">
+<h3>Set Time</h3>
+
+<div id="examInputs" class="time-row">
+<input type="number" id="examHr" placeholder="HH">
+<input type="number" id="examMin" placeholder="MM">
+<input type="number" id="examSec" placeholder="SS">
+</div>
+
+<div id="breakInputs" class="time-row">
+<input type="number" id="breakMin" placeholder="MM">
+<input type="number" id="breakSec" placeholder="SS">
+</div>
+
+<br>
+<button onclick="confirmTime()">Start</button>
+<button onclick="closeModal()">Cancel</button>
+</div>
+</div>
+
+<div class="fullscreen">
+<div class="clock-row">
+<canvas id="clock" width="250" height="250"></canvas>
+<div class="digital-clock" id="digitalClock"></div>
+</div>
+
+<div class="timer" id="timer">00:00:00</div>
+
+<div class="controls">
+<select id="subjectSelect">
+<option>Physics</option>
+<option>Chemistry</option>
+<option>Biology</option>
+<option>Mathematics</option>
+<option>General Science</option>
+<option>General Aptitude</option>
+<option>General Knowledge</option>
+<option>Reasoning</option>
+</select>
+
+<button onclick="startStudy()">Study</button>
+<button onclick="openModal('break')">Break</button>
+<button onclick="openModal('exam')">Exam</button>
+<button onclick="pause()">Pause</button>
+<button onclick="reset()">Reset</button>
+</div>
+
+<h2>🕒 Today Total: <span id="todayTotal">00:00:00</span></h2>
+<div class="stats" id="subjectStats"></div>
+</div>
+
+<script>
+function updateDate(){
+document.getElementById("dateDisplay").innerText=
+new Date().toLocaleDateString(undefined,
+{weekday:'long',year:'numeric',month:'long',day:'numeric'});
+}
+updateDate();
+setInterval(updateDate,60000);
+
+setInterval(()=>{
+document.getElementById("digitalClock").innerText=
+new Date().toLocaleTimeString();
+},1000);
+
+/* Analog Clock */
+let canvas=document.getElementById("clock");
+let ctx=canvas.getContext("2d");
+let radius=canvas.height/2;
+ctx.translate(radius,radius);
+radius*=0.9;
+function drawClock(){
+ctx.clearRect(-150,-150,300,300);
+ctx.beginPath();
+ctx.arc(0,0,radius,0,2*Math.PI);
+ctx.fillStyle="#1e293b";
+ctx.fill();
+let now=new Date();
+drawHand((now.getHours()%12*Math.PI/6),radius*0.5,6,"#ec4899");
+drawHand(now.getMinutes()*Math.PI/30,radius*0.75,4,"#3b82f6");
+drawHand(now.getSeconds()*Math.PI/30,radius*0.85,2,"#22c55e");
+}
+function drawHand(pos,len,width,color){
+ctx.save();
+ctx.beginPath();
+ctx.lineWidth=width;
+ctx.strokeStyle=color;
+ctx.rotate(pos);
+ctx.moveTo(0,0);
+ctx.lineTo(0,-len);
+ctx.stroke();
+ctx.restore();
+}
+setInterval(drawClock,1000);
+
+let seconds=0,todayTotal=0,subjectTimes={},timerInterval,mode="";
+
+function format(sec){
+let h=Math.floor(sec/3600);
+let m=Math.floor((sec%3600)/60);
+let s=sec%60;
+return `${String(h).padStart(2,"0")}:${String(m).padStart(2,"0")}:${String(s).padStart(2,"0")}`;
+}
+function updateUI(){
+document.getElementById("timer").innerText=format(seconds);
+document.getElementById("todayTotal").innerText=format(todayTotal);
+let html="";
+Object.entries(subjectTimes).sort((a,b)=>b[1]-a[1])
+.forEach(([sub,time])=>{
+html+=`<div class="flash-card">${sub}<div class="flash-time">${format(time)}</div></div>`;
+});
+document.getElementById("subjectStats").innerHTML=html;
+}
+
+function startStudy(){
+clearInterval(timerInterval);
+let sub=document.getElementById("subjectSelect").value;
+timerInterval=setInterval(()=>{
+seconds++;todayTotal++;
+if(!subjectTimes[sub])subjectTimes[sub]=0;
+subjectTimes[sub]++;
+updateUI();
+},1000);
+}
+
+function startBreak(m,s){
+clearInterval(timerInterval);
+seconds=(m*60)+s;
+timerInterval=setInterval(()=>{
+if(seconds>0){seconds--;updateUI();}
+else{clearInterval(timerInterval);breakAnimation();}
+},1000);
+}
+
+function breakAnimation(){
+let hero=document.createElement("div");
+hero.className="break-hero-frame";
+hero.innerHTML="🦸 HERO MODE ACTIVATED<span>⏳ Break Over — Time to Focus & Study</span>";
+document.body.appendChild(hero);
+
+const audioContext=new(window.AudioContext||window.webkitAudioContext)();
+let notes=[523,659,784,1046];
+let i=0;
+let interval=setInterval(()=>{
+let osc=audioContext.createOscillator();
+let gain=audioContext.createGain();
+osc.type="sine";
+osc.frequency.value=notes[i%notes.length];
+osc.connect(gain);
+gain.connect(audioContext.destination);
+gain.gain.setValueAtTime(0.3,audioContext.currentTime);
+gain.gain.exponentialRampToValueAtTime(0.001,audioContext.currentTime+1);
+osc.start();
+osc.stop(audioContext.currentTime+1);
+i++;
+},800);
+
+setTimeout(()=>{
+clearInterval(interval);
+audioContext.close();
+document.body.removeChild(hero);
+},15000);
+}
+
+function startExam(h,m,s){
+clearInterval(timerInterval);
+seconds=(h*3600)+(m*60)+s;
+timerInterval=setInterval(()=>{
+if(seconds>0){seconds--;updateUI();}
+else{clearInterval(timerInterval);examAchievement();}
+},1000);
+}
+
+function examAchievement(){
+if(navigator.vibrate){navigator.vibrate([400,200,400,200,800]);}
+
+let overlay=document.createElement("div");
+overlay.className="achievement-overlay";
+
+let badge=document.createElement("div");
+badge.className="achievement-badge";
+badge.innerHTML="🏆 EXAM COMPLETED<br><span style='font-size:18px;'>Outstanding Performance!</span>";
+
+overlay.appendChild(badge);
+document.body.appendChild(overlay);
+
+const audioContext=new(window.AudioContext||window.webkitAudioContext)();
+
+let melody=[523.25,659.25,783.99,1046.5,783.99,659.25,523.25];
+let i=0;
+
+let interval=setInterval(()=>{
+let osc1=audioContext.createOscillator();
+let gain1=audioContext.createGain();
+osc1.type="sawtooth";
+osc1.frequency.value=melody[i%melody.length];
+
+let osc2=audioContext.createOscillator();
+let gain2=audioContext.createGain();
+osc2.type="square";
+osc2.frequency.value=melody[i%melody.length]*2;
+
+osc1.connect(gain1); gain1.connect(audioContext.destination);
+osc2.connect(gain2); gain2.connect(audioContext.destination);
+
+gain1.gain.setValueAtTime(0.001,audioContext.currentTime);
+gain1.gain.exponentialRampToValueAtTime(0.6,audioContext.currentTime+0.05);
+gain1.gain.exponentialRampToValueAtTime(0.001,audioContext.currentTime+1);
+
+gain2.gain.setValueAtTime(0.001,audioContext.currentTime);
+gain2.gain.exponentialRampToValueAtTime(0.3,audioContext.currentTime+0.05);
+gain2.gain.exponentialRampToValueAtTime(0.001,audioContext.currentTime+1);
+
+osc1.start(); osc2.start();
+osc1.stop(audioContext.currentTime+1);
+osc2.stop(audioContext.currentTime+1);
+
+i++;
+},600);
+
+setTimeout(()=>{
+clearInterval(interval);
+audioContext.close();
+document.body.removeChild(overlay);
+},15000);
+}
+
+function openModal(type){
+mode=type;
+document.getElementById("timeModal").style.display="flex";
+if(type==="exam"){
+document.getElementById("examInputs").style.display="flex";
+document.getElementById("breakInputs").style.display="none";
+}else{
+document.getElementById("examInputs").style.display="none";
+document.getElementById("breakInputs").style.display="flex";
+}
+}
+function closeModal(){document.getElementById("timeModal").style.display="none";}
+function confirmTime(){
+if(mode==="break"){
+let m=parseInt(document.getElementById("breakMin").value)||0;
+let s=parseInt(document.getElementById("breakSec").value)||0;
+startBreak(m,s);
+}
+if(mode==="exam"){
+let h=parseInt(document.getElementById("examHr").value)||0;
+let m=parseInt(document.getElementById("examMin").value)||0;
+let s=parseInt(document.getElementById("examSec").value)||0;
+startExam(h,m,s);
+}
+closeModal();
+}
+
+function pause(){clearInterval(timerInterval);}
+function reset(){clearInterval(timerInterval);seconds=0;updateUI();}
+updateUI();
+</script>
+<script>
+if ('serviceWorker' in navigator) {
+  navigator.serviceWorker.register('service-worker.js')
+  .then(function() {
+    console.log("Service Worker Registered");
+  });
+}
+</script>
+</body>
+</html>
